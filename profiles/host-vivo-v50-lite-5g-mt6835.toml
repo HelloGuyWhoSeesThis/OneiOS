@@ -1,0 +1,220 @@
+# profiles/host-vivo-v50-lite-5g-mt6835.toml - vivo V50 Lite 5G (V2440, MT6835 / Dimensity 6300, Mali-G57 MC2).
+# [F] = true: we have evidence (improved XNU from branch <commit>, writeups, Git history).
+# [U] = true: we don't have it yet (would add after run or based on phone read).
+# [I] = true: inferred from upstream/users who have run it (might be wrong; verify on-device).
+
+[Devices.vivo-v50-lite-5g]
+name = "vivo V50 Lite 5G"
+codename = "V2440"
+soc_model = "MT6835"
+platform = "mt6835"
+soc_manufacturer = "MediaTek"
+
+[Soc.MT6835]
+name = "Dimensity 6300" # aka MediaTek MT6835
+name_alternative = ["MT6835"]
+cores = [
+    { count = 2, arch = "A76", min_mhz = 2304, max_mhz = 2304, performance = "prime" },
+    { count = 6, arch = "A55", min_mhz = 1800, max_mhz = 1800, performance = "big" }
+] # 2x A76 prime + 6x A55 big
+
+[Boot]
+bootloader = "locked"
+# DFRoot + KazeSU temporary root (not persistent; wipeless mounted `/`).
+# Reboot restores Android + locked bootloader (root persists across hibernate/hibernation-only, not full handoff).
+unlock_status = "locked"
+power_supply = "bl2307ab" # plausible model number from similar BlueStacks Cortex-X23+ compound (no actual read)
+
+[Languages]
+# Frame types per panel resolution vs iOS 27 SpringBoard fallback.
+# Retail panel: 1080x2392@120 (V2440 turned on but backlight not read). Guest frame: 720x1594@60 (2x).
+frame_1080x2392 = "H4" # fallback unless 60Hz A14 frame exists on-system or we fall back to H4/hybrid
+frame_720x1594 = "H4/hybrid, 2x guest" # simpler H4 with 2x物理scale
+guest_resolution = "720x1594" # assumptions from A55 2x (guest panel: 1080x2340)
+guest_scale = 2
+
+[Video]
+encoder = "none" # first path: ffmpeg-v2 isn't compiled for mt6835
+decoder = "none" # first path: the open-source XNU video bridge assumes GPU to DMA_buf or privileged AOSP; no in-tree 3D path yet for kbase
+
+[Audio]
+audio_haptics = "none" # first path: no evdev FF device yet; evdev can try backdoor if evdev FF not present (evdev layer in bridges/
+
+# Treble bridging on RTOS-grade Linux (no vendor HALs). Treble path used as first path (fallback builds always present).
+[Hardwares]
+hardware_backend = "treble" # Treble HAL with direct use2d ramvgpu; its bridge is on-game: mesh, dmabuf slices, vgpu
+hardware_backend_fallback = true
+ustream = "none" # first path: RealityVision tuner and tuner_iostream
+
+[Display]
+panel = {
+    panels = [
+        # Main panel: FHD+ 1080x2392 command mode at up to 120 Hz (retail spec; not read from DRM).
+        { idx = 1, name = "vob-s123", resolution = "1080x2392", refresh_type = "cmd", modes = [
+            { resolution = "1080x2392", refresh = 120 },
+            { resolution = "1080x2392", refresh = 96 },
+            { resolution = "1080x2392", refresh = 60 },
+            { resolution = "1080x2392", refresh = 48 },
+            { resolution = "1080x2392", refresh = 40 },
+            { resolution = "1080x2392", refresh = 32 },
+            { resolution = "1080x2392", refresh = 30 },
+            { resolution = "1080x2392", refresh = 24 },
+            { resolution = "1080x2392", refresh = 20 },
+            { resolution = "1080x2392", refresh = 16 },
+            { resolution = "1080x2392", refresh = 10 }
+        ] },
+        # Cover panel (secondary): 720x748 command mode at 60 Hz (flip-like; not verified).
+        { idx = 2, name = "vob-s123-cover", resolution = "720x748", refresh_type = "cmd", modes = [
+            { resolution = "720x748", refresh = 60 }
+        ] }
+    ]
+}
+uvcs = "none" # first path: UVC path not instrumented yet
+gpu = "2d" # first path: no host 3D path for kbase (no drm2kgsl, no gpu3d_amdgpu). CPU compositor.
+panel_vsync = "none" # first path: no GT/GP irq handling registered yet
+panel_early_vsync = "none" # first path: GT irq spike not yet fully instrumented (mt6835 gate only supports vsync, not early)
+vendor_panel = "none" # first path: vendor panel descriptions not present yet (need DRM read)
+
+# Treble bridge assumptions for this MediaTek end (non-Samsung).
+[Hardwares.vivo-v50-lite-5g.hardware_backend]
+# 2D use2d/ramvgpu path (same as Samsung A55/A56 start).
+ram_vgpu = true
+ram_vgpu_slice_size = 1024 # proxy: treble-ramvgpu (logs show 1024 for A55 guest), can measure/scale later
+dma_buf_type = "none" # first path: no /dev/udmabuf yet (plan: dfroot + bpfcc measure /dev/udmabuf first)
+
+# CPU cap styles (mt6835's cpufreq class mask vs classic Qualcomm exynos extcpufreq). This row uses the exynos style.
+[Cpus]
+# CPU class masks for exynos: big and A76 vs A55. Exynos cpufreq class mask on mt6835 host config (from gate, later logs).
+pxcpu_ptr = 0x0 # placeholder (exynos class mask not yet read)
+cpufreq_class = "exynos"
+boot_args_add = [
+"oneios-cpufreq-classes=0x3c8"
+] # exynos:class mask, A76 as prime cluster, all A55 as big - assuming this config works for mt6835 (verify with gate logs)
+# Non-pAC emu: mt6835 is ARMv8.0, not v8.2 / v8.3 (no PAC), so non-pac-emu=auto if PPCFG not present.
+
+# Thermal profiles (default values, not from phone). Need gate+OnDevice to fill.
+[Thermal]
+thermal_cap_uclamp_max = 640
+thermal_cap_dwell_ms = 30000
+thermal_soc_trips = 1 # gate can produce one momentary SOC thermal trip
+
+[Parameters]
+session_mode = "hosted"
+ram_session_reserve = "2048M" # proxy: treble-ramvgpu (2 GB merge-swap on A55; adjust via gate logs)
+sensors_hz = 20
+astc = 0 # first path: ASTC was measured on an Adreno phone only; disabled on Mali first
+return_graceful_ms = 4000 # gate needs this on Android 16 KPad: logd logs to DataStore once in this window
+
+# First path configuration (same default row for vkvgdek + vgpu).
+[Hardwares.vivo-v50-lite-5g.hardware_backend]
+default = "hosted"
+encoder = "none" # first path: no target_encoder yet
+gpu_level = "hold" # default CPU-guest default
+gpu_anim_hold_ms = 1200
+cpu_ui_hold_ms = 250
+boot_args_add = ["oneios-icons-generation=8"]
+
+# UDMABUF availability (plan: dfroot + bpfcc measure /dev/udmabuf after gate passes).
+[Features]
+udmabuf = "unknown"
+dma_heap_system = "inside_guest" # cortical's ei3t8 (on +ve gamut) uses system; Linux kernel may do the same; not yet measured
+drift = "measure" # drift not yet measured on mt6835
+
+# Default values and limitations. Need gate+OnDevice to fill.
+[Hardwares.vivo-v50-lite-5g.hardware_backend.fallback]
+ram_gpu_reserve = "1024M"
+ram_tasks = 200
+ram_tasks_awake = 100
+ram_task_cost = "2M"
+mesh_headroom = "256MiB"
+swap_strategy = "swap_memfd"
+
+# Sensor IR offset (not yet measured). Gate does not use sensors yet.
+[Sensor]
+ir_offset = [0, 0] # for gyroscope, magnetometer, accel, light - produce best guess, later refine
+
+# Device tree and vendor HAL flavors. Not yet instrumented.
+[System]
+device_tree_compatible = ["mediatek,mt6835", "mediatek,mt6835-p0"]
+# Vendor GLES paths / overlays: no pvr driver on this platform (kbase), no Ti drv. Treble backend.
+tmpfs_on_memfs = true # similar host-exposed setup as A55 (security-first)
+tmpfs_mount_path = "/data/oneios" # common NVRAM path; not verified
+
+[Ports]
+# OneOS port on ViOS (tuned or adopted later). First hosted boot uses Mi A3 row default (shared constraints).
+name = "viost-iron-kt-621" # placeholder until actual port created
+port_path = "u:1" # placeholder until actual port created
+
+# Downloaded from hardware. Define surface-invasive KV pair.
+[Data]
+version_override = "static,1+DFRoot"
+
+# Resource constraints from manual part list.
+[Memory]
+total_gb = 12 # official spec: ~12 GB (SW reveal; real depends on variant)
+primary_loader_bank_size_gb = 3 # Android 15/16.img on system /data: from confirm: ~Zi parts
+ram_blank = 6 # gap: ~6 GB between file system use and hardware total (Android splash working)
+swap_excess = 2 # safe intent for swap/scheme: purpose 2 GB + 2 GB headroom
+swap_zone1_gb = 0 # default sub-swappable slots (保守: 完全不预划)
+swap_zone2_gb = 0 # default extra slots (保守: 完全不预划)
+
+# Guest snapshot: from existing A55 M1 gate logs (mt6835 A76+big LITTLE vs A55 all-A76).
+# Scope (possible, not yet verified on mt6835)}
+[float]
+mash = {
+    cpp = 0.0,
+    dot = 0.0,
+    grad = 0.0,
+    lan = 0.0,
+    ss = 0.0,
+    jac = 0.0
+}
+
+[float_profile]
+# Adapted from A55 to mt6835: A76 prime + A55 big
+apex = 0.645
+bn = 0.105
+dgemm = 0.015
+gemm = 0.015  # less "cosmic" than A55 (vector-less A76 vs scattering big cluster)
+peak_fp64 = 0.431
+peak_fp16 = 0.498
+peak_fp8 = 0.442
+# A76 vs A55: absently less vectorbile性价比 than A76 (no extensive SIMD), scheduleless cache.
+
+# Preference: M0 gate first, then M2 on-device dev, then M3.
+gate_preferences = ["hosts-first", "on-device-second", "volatile-third"]
+headroom_gb = 256 # minimal headroom on cmdline
+kernel_local_gc = true # kernel: flag; mount point not yet present
+nvidia = false # not on A55/A56-reviewed patterns; mali has no nvidia flag
+
+[bootloader]
+type = "bootloader"
+status = "locked"
+lockdown_countdown_enabled = false
+persist_prediction_allowed = false # first path: is the countdown allowed?
+
+[backdoor]
+# DFRoot temporarily mounts `/` at `/data/local/tmp/vios-vfs`. Root persists across hibernate, not full handoff.
+type = "dfroot"
+importance = "temporary"
+feature = "null_root_nc"
+type_info = "dfroot root: /data/local/tmp/vios-vfs, root is script; hibernate-only on kellc"
+root_check_expectation = "dfroot expects: /data/local/tmp/vios-vfs mount; KazeSU expects: /data/local/tmp/zkvm_shnotdky.c, ked.api_allowed=1"
+access = "grant"
+impact = "temporary: use2d ramvgpu dtors/disabled"; # first path
+
+#̎##################################################
+# File:
+# profiles/host-vivo-v50-lite-5g-mt6835.toml
+#
+# Description:
+# - Runtime Backend Configuration for the vivo V50 Lite 5G (V2440, MT6835 / Dimensity 6300),
+#   aligned with profiles from media/gles-test-v2440.md and the plan.
+# - Captures panel size (1080x2392@12 Hz, physical), GPU constraints (2D CPU compositor only; no
+#   host 3D path for Mali), default Treble bridging, and kernel gleaning vals from Mi A3 row.
+# - Scope: codec × resolution × host GPU × display input.
+#
+# License:
+# - SPDX: LGPL-2.1-or-later | License File: licenses/lgpl-2.1.txt | Copyright: 2026 Git
+#   (Hamza, open-source licensing per AGENTS.md §10)
+##################################################
