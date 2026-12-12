@@ -86,7 +86,7 @@ const NONE: &[&str] = &[];
 //     here. Marks as in docs/s25.md: [F] read from the source named, [I] inferred, [U] unknown until a phone shows it.
 // Match strings: the model prefixes and codenames are the phone gates' (scripts/port/verify-host.sh, docs/a56-oneos-fork.md);
 // a SoC or platform match alone means "this SoC's entry" (the S24 and S24+ on SM8650 get the S24 Ultra's: pen=auto finds no pen there).
-static TABLE: [HostDevice; 14] = [
+static TABLE: [HostDevice; 15] = [
     // The home device. [F] SM-S928*, e3q, SM8650 (verify-host.sh, the OneOS fork's gate); platform pineapple [F] (the
     // stock device tree, qcom/pineapple-v2.dts, docs/hardware.md). Defaults: pen=auto, encoder=auto (below).
     // The model prefix takes every S24 Ultra model number (docs/hardware.md 7h, "The S24 Ultra's models"; the record
@@ -672,6 +672,45 @@ static TABLE: [HostDevice; 14] = [
             "astc=0",
             "hw-backend-haptics=treble",
             "hw-backend-fallback=1",
+        ],
+        env: NONE,
+        takeover: false,
+    },
+    // vivo V50 Lite 5G (V2440, MediaTek MT6835 / Dimensity 6300, Mali-G57 MC2), docs/vivo-v50-lite-5g.md,
+    // profiles/host-vivo-v50-lite-5g-mt6835.toml. [F] model and codename V2440, MT6835, 8 cores (2 x A76 +
+    // 6 x A55), about 12 GB, Android 16, bootloader locked with temporary root only (DFRoot + KazeSU),
+    // /dev/mali0 (kbase) and /dev/dri/card0 owned by system:system, vendor GLES ("OpenGL ES 3.2 v1.r38p1",
+    // ARM, Mali-G57 MC2) rendering a frame and reading it back on the phone (docs/gles-test-v2440.md,
+    // 2026-12-11). [U] kernel version and VA width, vm.unprivileged_userfaultfd, /dev/udmabuf and the dma-heap
+    // names, the panel's own DRM modes, the touch node and the vendor HAL flavours: the read-only inventory
+    // (docs/plan-ios-boot-v2440.md M0) has not run yet.
+    // The first MediaTek row and the first Mali row in this table. There is no host 3D path for kbase:
+    // drm2kgsl serves Adreno's KGSL and gpu3d_amdgpu serves Xclipse's render node. So gpu=2d, the CPU
+    // compositor, as the A55's first path; hw-backend=treble with hw-backend-fallback=1 is the Mi A3's rule
+    // for a non-Samsung phone. panel-fallback=1080x2392@120 [I] is the retail specification, to be replaced by
+    // the panel's own mode when drm.txt exists. width/height [U]: the A55's 720-wide 2x guest frame at this
+    // panel's 1080x2392 (720x1594), not a measured value. takeover: false (hosted only).
+    HostDevice {
+        name: "vivo-v50-lite-5g",
+        label: "vivo V50 Lite 5G (V2440, MT6835)",
+        models: &["V2440"],
+        devices: &["V2440"],
+        socs: &["MT6835"],
+        platforms: &["mt6835"],
+        config: &[
+            "gpu=2d",
+            "session-mode=hosted",
+            "panel-fallback=1080x2392@120",
+            "width=720",
+            "height=1594",
+            "scale=2",
+            "hz=60",
+            "return-graceful-ms=4000",
+            "astc=0",
+            "hw-backend=treble",
+            "hw-backend-fallback=1",
+            "ram-session-reserve=2048M",
+            "sensors-hz=20",
         ],
         env: NONE,
         takeover: false,

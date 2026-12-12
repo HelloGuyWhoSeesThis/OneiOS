@@ -389,6 +389,31 @@ pub const TABLE: &[HostDevice] = &[
         env: &[],
         takeover: false,
     },
+    HostDevice {
+        name: "vivo-v50-lite-5g",
+        label: "vivo V50 Lite 5G (V2440, MT6835)",
+        models: &["V2440"],
+        devices: &["V2440"],
+        socs: &["MT6835"],
+        platforms: &["mt6835"],
+        config: &[
+            "gpu=2d",
+            "session-mode=hosted",
+            "panel-fallback=1080x2392@120",
+            "width=720",
+            "height=1594",
+            "scale=2",
+            "hz=60",
+            "return-graceful-ms=4000",
+            "astc=0",
+            "hw-backend=treble",
+            "hw-backend-fallback=1",
+            "ram-session-reserve=2048M",
+            "sensors-hz=20",
+        ],
+        env: &[],
+        takeover: false,
+    },
 ];
 
 /// What was read (an empty string: not there).
@@ -597,6 +622,11 @@ mod tests {
         assert_eq!(name(&facts("", "laurel_sprout", "trinket", "")), "xiaomi-mi-a3");
         assert_eq!(name(&facts("", "", "trinket", "")), "xiaomi-mi-a3");
         assert_eq!(name(&facts("", "", "", "Trinket")), "xiaomi-mi-a3");
+        // vivo V50 Lite 5G (V2440, MT6835 / mt6835): model, codename, SoC and platform.
+        assert_eq!(name(&facts("V2440", "V2440", "mt6835", "MT6835")), "vivo-v50-lite-5g");
+        assert_eq!(name(&facts("", "V2440", "", "")), "vivo-v50-lite-5g");
+        assert_eq!(name(&facts("", "", "mt6835", "")), "vivo-v50-lite-5g");
+        assert_eq!(name(&facts("", "", "", "MT6835")), "vivo-v50-lite-5g");
         assert_eq!(name(&facts("", "pa1q", "", "")), "galaxy-s25");
         assert_eq!(name(&facts("SM-S921B", "e1q", "pineapple", "SM8650")), "galaxy-s24-ultra");
         assert_eq!(name(&facts("", "", "SUN", "")), "galaxy-s25-ultra");
@@ -622,8 +652,7 @@ mod tests {
             "ro.product.model=Mi A3\nro.product.device=laurel_sprout\nro.board.platform=trinket\nro.soc.model=\n",
         );
         assert_eq!(line(&f), "host: xiaomi-mi-a3 (Xiaomi Mi A3 (laurel_sprout, SM6125)), matched by ro.product.model=Mi A3; defaults: gpu=auto, panel-fallback=720x1560@60, width=720, height=1560, scale=2, hz=60, return-graceful-ms=4000, astc=0, hw-backend=treble, hw-backend-fallback=1, ram-gpu-reserve=1024M, ram-tasks=200, ram-tasks-awake=100, ram-task-cost=2M, ram-session-reserve=512M, sensors-hz=25, ONEIOS_BRIGHT_MAX=2047");
-        let f = parse("ro.product.model=SM-S931B\nro.product.device=pa1q\nro.soc.model=SM8750\n");
-        assert!(line(&f).contains("clocks-top=oneui, gpu-level=deadline, gpu-anim-hold-ms=400, cpu-ui-hold-ms=100"));
+        let f = parse("ro.product.model=SM-S931B\nro.product.device=pa1q\nro.soc.model=SM8750\n");        assert!(line(&f).contains("clocks-top=oneui, gpu-level=deadline, gpu-anim-hold-ms=400, cpu-ui-hold-ms=100"));
         assert!(line(&f).contains("thermal-cap-uclamp-max=320, thermal-cap-dwell-ms=60000, ONEIOS_THERMAL_SOC_TRIPS=1"));
         assert!(line(&f).contains("ONEIOS_THERMAL_SKIN=39,42,44,46,47"));
         let f = parse("ro.product.model=SM-S936B\nro.product.device=pa2q\nro.soc.model=SM8750\n");
