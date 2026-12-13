@@ -1521,32 +1521,6 @@ mod machine {
                 let last_trim = t.last_trim.load(Relaxed);
                 let streak = trim_next_streak(t.trim_streak.load(Relaxed), last_trim, last, awake_for);
                 let cooldown = u64::from(trim_backoff_cooldown_s(base_idle_s, streak, pressed)) * hz;
-                // viOS debug (temporary): why a task is or is not trimmed. ONEIOS_TRIM_DEBUG=1, one line a second.
-                if std::env::var_os("ONEIOS_TRIM_DEBUG").is_some() && look.live == 1 && t.pid() > 0 {
-                    let before = read_pte(&format!("/proc/{}/status", t.pid()));
-                    logi!(
-                        "tasks: trim: debug: pid {} running {} trimmed {} released {} ticks ago ({} s), idle {} ticks \
-                         ({} s), cooldown {} s, VmPTE {} KiB, due {}",
-                        t.pid(),
-                        t.running.load(SeqCst),
-                        u8::from(t.trimmed.load(Relaxed)),
-                        now.saturating_sub(last),
-                        now.saturating_sub(last) / hz,
-                        idle,
-                        idle_s,
-                        cooldown / hz,
-                        before >> 10,
-                        u8::from(trim_due(
-                            now,
-                            last,
-                            last_trim,
-                            t.running.load(SeqCst),
-                            t.trimmed.load(Relaxed),
-                            idle,
-                            cooldown
-                        ))
-                    );
-                }
                 if trim_due(now, last, last_trim, t.running.load(SeqCst), t.trimmed.load(Relaxed), idle, cooldown) {
                     let pid = t.pid();
                     let idle_s = (now - last) / hz;
