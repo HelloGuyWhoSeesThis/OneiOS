@@ -25,7 +25,9 @@ oneios_tool "$ROOT" || die "no oneios-tool"
 
 # a default source only when the local extracted set exists (never a download)
 args=()
-if [ -d "$ROOT/inputs/corefp" ]; then
+# only when the extracted set is there: inputs/corefp may hold a fetched APK/XAPK instead,
+# which build guest unpacks into out/corefp; fairplay-patch refuses a dir without libCoreFP.so
+if [ -f "$ROOT/inputs/corefp/lib/arm64-v8a/libCoreFP.so" ]; then
   have_libs=0
   for a in "$@"; do [ "$a" = "--libs" ] && have_libs=1; done
   [ "$have_libs" = 0 ] && args+=(--libs "$ROOT/inputs/corefp")
