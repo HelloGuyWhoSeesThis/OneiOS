@@ -613,6 +613,13 @@ How the 24B156 files were made, and how to make them for a next build:
   `reviewed-24A446-v54.json` and `pairs-24A446.json` and removed them from `stubs-24A446.json` (unpaired data targets
   9 -> 7), and refreshed both `app/app-android/app/src/full/assets/kb/` (24A446) and `kb-24B156/` via `oneios-tool app
   kb` so on-phone prelinking (`Update the kernel`) picks up both pairings.
+- **2026-12-24 (Linux-built hosted kernel, M4 24B156):** the Linux build of the hosted kernel (clang 23) had
+  `0xfffffe000ada44a8` (`bti c; ret`, a leaf) named by the clang block `___lck_rw_gate_wait_block_invoke.98`, which
+  Linux clang writes as `..._block_invoke.NNN` (`___lck_ticket_sleep_with_inheritor_block_invoke` here), so `prelink emit`
+  stopped on a missing name. Remapped to `_panic_display_hibb`, the empty external function both kernels define (the
+  list's own pair of `0xfffffe000abaa55c`), following the 24A446 precedent of 2026-11-12. The Linux collection
+  (`out/kernel/24B156-cli/kernel.kc`, 97,042,432 bytes) audits `2708 paired, 82 functions on the stub, 8 data
+  unpaired; 0 failures`, and `prelink stubs-check` is `666 good, 0 bad`.
 
 ## What is not done
 

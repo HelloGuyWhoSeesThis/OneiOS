@@ -1244,9 +1244,9 @@
   },
   {
    "original": "0xfffffe000ada44a8",
-   "native": "___lck_rw_gate_wait_block_invoke.98",
+   "native": "_panic_display_hibb",
    "leaf": true,
-   "why": "leaf: the same body as the original (Linux had ___lck_ticket_sleep_with_inheritor_block_invoke)",
+   "why": "leaf: the original is bti c; ret. Named by an external empty function both toolchains define (the list's own pair of 0xfffffe000abaa55c): the Mac's ___lck_rw_gate_wait_block_invoke.98 is a clang block name, which Linux clang 23 spells ..._block_invoke.NNN (the Linux build had ___lck_ticket_sleep_with_inheritor_block_invoke for it)",
    "port": "review: 0xfffffe000ad514ac -> 0xfffffe000ada44a8: order"
   },
   {
