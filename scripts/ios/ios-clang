@@ -12,5 +12,7 @@
 IOS_DIR=$(dirname "$(readlink -f "$0")")
 . "$IOS_DIR/env.sh" || exit 1
 case "$(basename "$0")" in *++) cc=$IOS_CLANG++ ;; *) cc=$IOS_CLANG ;; esac
+# -Wno-unknown-attributes: iPhoneOS 27.1 SDK headers (os/trace_base.h) use attributes newer clang 21/22 do not know
+# (stack_protector_ignore); without this, every -Werror compile of a os_log() caller fails.
 exec "$cc" -target "$IOS_TARGET" -isysroot "$IOS_SDK" --ld-path="$IOS_DIR/ios-ld" ${IOS_LD_VERSION:+-mlinker-version="$IOS_LD_VERSION"} \
-  -Qunused-arguments "$@"
+  -Qunused-arguments -Wno-unknown-attributes "$@"
