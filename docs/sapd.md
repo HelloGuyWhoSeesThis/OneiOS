@@ -286,7 +286,7 @@ pinned commit is the guest builder's `HAKIOS_INJECT_COMMIT` / `--hakios-inject-c
 4. the HTTP surface over the loopback (`POST /sign` 200, `GET /healthz` ok).
 
 The migrated Rust guest build was also host-verified on 2026-12-04: the complete three-lane kit produced a
-signed Mach-O arm64 `sapd-ios` with the expected three entitlements and both signed arm64e injection dylibs.
+signed Mach-O arm64 `sapd-ios` with the expected two entitlements and both signed arm64e injection dylibs.
 The direct Cargo fallback (no `SAPD_UNICORN_LIB`) passed the same 20 unit tests. **Not covered here:** a phone
 boot (the Mac drives the phone).
 
