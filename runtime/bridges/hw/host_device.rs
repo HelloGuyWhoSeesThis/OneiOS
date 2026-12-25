@@ -711,8 +711,10 @@ static TABLE: [HostDevice; 15] = [
             "hw-backend-fallback=1",
             "ram-session-reserve=2048M",
             "sensors-hz=20",
+            "display-ack=send",
+            "boot-args-add=oneios-disable-jobs-add=com.apple.cameracaptured",
         ],
-        env: NONE,
+        env: &["ONEIOS_CPU_FAST_FIRST=1", "ONEIOS_CPU_PIN_CORE_CTL=1"],
         takeover: false,
     },
 ];

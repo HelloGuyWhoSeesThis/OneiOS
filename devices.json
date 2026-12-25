@@ -322,6 +322,28 @@
       ],
       "takeover": false,
       "tested": false
+    },
+    {
+      "devices": [
+        "V2440"
+      ],
+      "images": [
+        "24B156",
+        "24A446"
+      ],
+      "label": "vivo V50 Lite 5G (V2440, MT6835)",
+      "models": [
+        "V2440"
+      ],
+      "name": "vivo-v50-lite-5g",
+      "platforms": [
+        "mt6835"
+      ],
+      "socs": [
+        "MT6835"
+      ],
+      "takeover": false,
+      "tested": false
     }
   ],
   "images": [
