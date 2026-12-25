@@ -59,6 +59,7 @@ pub fn sources(repo: &Path, build: &str) -> Result<Vec<(String, PathBuf)>> {
     let mut out = vec![
         ("profile.toml".to_string(), profile.join("profile.toml")),
         ("reviewed.json".to_string(), prelink.join(format!("reviewed-{build}-v54.json"))),
+        ("classes.json".to_string(), prelink.join(format!("classes-{build}-v54.json"))),
         ("lead.json".to_string(), prelink.join(format!("lead/reviewed-lead-{build}-v54.json"))),
         ("user.json".to_string(), prelink.join(format!("user/reviewed-user-{build}-v54.json"))),
         ("pairs.json".to_string(), prelink.join(format!("pairs-{build}.json"))),
